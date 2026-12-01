@@ -21,10 +21,9 @@ app.js            all logic; config constants at the top
 races.json        the data (the single source of truth)
 README.md         German: what this is, how to enable editing (token steps), how to deploy
 .nojekyll         so GitHub Pages serves the files as they are
-reference/artifact-v1.html   the first version, built as a Claude artifact (English UI). Reference only:
-                  reuse its filter logic, race-card layout and styling ideas, but NOT its database code
-                  (window.claude / db) or its map code (d3 outlines). Delete the folder once v2 works.
 ```
+
+The v1 Claude artifact (`reference/artifact-v1.html`, English UI) was removed once v2 was verified live; it is still in git history at commit b23a5e4.
 
 ## Data: `races.json`
 
