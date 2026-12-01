@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laufkalender 2027</title>
+<meta name="description" content="Laufveranstaltungen in der Schweiz 2027 auf der Landeskarte von swisstopo: Strasse, Trail und Berglauf, mit Filter nach Monat, Distanz und Höhenmetern.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='12' fill='%23d81e17' stroke='%23fff' stroke-width='4'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous" referrerpolicy="no-referrer">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="band top"><div class="wrap">
+  <div class="titles">
+    <h1>Laufkalender 2027</h1>
+    <p id="sum" aria-live="polite">Lade Rennen …</p>
+  </div>
+  <div class="hbtns">
+    <button class="btn main" id="add" type="button" hidden>+ Rennen hinzufügen</button>
+    <button class="btn icon" id="gear" type="button" aria-label="Bearbeiten aktivieren" title="Bearbeiten aktivieren"><span aria-hidden="true">⚙</span></button>
+  </div>
+</div></header>
+
+<section class="band filters" aria-label="Filter"><div class="wrap">
+  <div id="months" role="group" aria-label="Monate"></div>
+  <details id="fdet" open>
+    <summary id="fsum">Filter</summary>
+    <div class="groups" id="chips"></div>
+  </details>
+</div></section>
+
+<main class="band content"><div class="wrap">
+  <div class="mapcol">
+    <div class="mapbox">
+      <div id="map" role="region" aria-label="Karte der Rennen"></div>
+      <div id="pickbar" hidden>
+        <span>Auf die Karte klicken, um den Ort zu setzen (Esc bricht ab)</span>
+        <button type="button" id="pickx">Abbrechen</button>
+      </div>
+      <p id="mapmsg" hidden></p>
+    </div>
+    <div class="legend" aria-label="Legende">
+      <span><i class="dot t-road"></i>Strasse</span>
+      <span><i class="dot t-trail"></i>Trail</span>
+      <span><i class="dot t-mountain"></i>Berglauf</span>
+      <span><i class="ring"></i>Datum noch offen</span>
+    </div>
+  </div>
+
+  <div class="side">
+    <p class="banner" id="banner" role="status" hidden></p>
+    <article class="bib" id="bib" aria-live="polite" hidden></article>
+    <div class="listhead">
+      <h2 id="lcount">Rennen</h2>
+      <div class="search">
+        <input id="q" type="search" placeholder="Name, Ort oder Kanton" aria-label="Suche nach Name, Ort oder Kanton" autocomplete="off">
+        <select id="sort" aria-label="Sortierung">
+          <option value="date">Nach Datum</option>
+          <option value="dist">Längste zuerst</option>
+          <option value="asc">Meiste Höhenmeter</option>
+        </select>
+      </div>
+    </div>
+    <ol id="list"><li class="empty">Lade Rennen …</li></ol>
+  </div>
+</div></main>
+
+<footer class="band foot"><div class="wrap">
+  <p>Daten zusammengetragen am 1. Dezember 2026 aus Veranstalter-, Tourismus- und Laufkalender-Angaben. «Datum noch offen» heisst: noch nicht offiziell bestätigt. Vor der Anmeldung immer die Website des Veranstalters prüfen.</p>
+</div></footer>
+
+<dialog id="dlg" aria-labelledby="ftitle">
+  <form id="frm" novalidate>
+    <h2 id="ftitle">Rennen hinzufügen</h2>
+    <label>Name<input id="f-name" maxlength="100" autocomplete="off"></label>
+    <div class="fg">
+      <label>Datum<input id="f-date" type="date"></label>
+      <label>Enddatum (optional)<input id="f-end" type="date"></label>
+    </div>
+    <label class="cb"><input id="f-conf" type="checkbox" checked>Datum bestätigt</label>
+    <div class="fg">
+      <label>Ort<input id="f-place" list="towns" maxlength="80" autocomplete="off" placeholder="Ort eintippen oder wählen"></label>
+      <label>Kanton<select id="f-canton"></select></label>
+    </div>
+    <div class="loc">
+      <label>Breite<input id="f-lat" inputmode="decimal" autocomplete="off" placeholder="47.3769"></label>
+      <label>Länge<input id="f-lon" inputmode="decimal" autocomplete="off" placeholder="8.5417"></label>
+      <button type="button" class="btn" id="f-pick">Auf Karte wählen</button>
+    </div>
+    <label>Gelände<select id="f-terrain">
+      <option value="road">Strasse</option>
+      <option value="trail">Trail</option>
+      <option value="mountain">Berglauf</option>
+    </select></label>
+    <fieldset class="courses">
+      <legend>Strecken</legend>
+      <div id="f-courses"></div>
+      <button type="button" class="btn" id="f-addc">+ Weitere Strecke</button>
+    </fieldset>
+    <label>Website<input id="f-url" type="url" inputmode="url" maxlength="300" autocomplete="off" placeholder="https://…"></label>
+    <p class="err" id="f-err" role="alert"></p>
+    <div class="fbtns">
+      <button type="button" class="btn del" id="f-del">Löschen</button>
+      <button type="button" class="btn" id="f-cancel">Abbrechen</button>
+      <button type="submit" class="btn main" id="f-save">Speichern</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="settings" aria-labelledby="stitle">
+  <form id="sfrm" novalidate>
+    <h2 id="stitle">Bearbeiten aktivieren</h2>
+    <p>Zum Bearbeiten braucht diese Seite ein GitHub-Token mit Schreibrecht auf das Repo <b id="s-repo"></b>. Jede Änderung wird sofort als Commit in <code>races.json</code> gespeichert; die öffentliche Seite ist etwa eine Minute später aktuell.</p>
+    <ol class="steps">
+      <li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">Neues «Fine-grained token» erstellen ↗</a></li>
+      <li>Repository access: «Only select repositories» und nur dieses Repo wählen.</li>
+      <li>Permissions: «Contents» auf «Read and write» setzen (Metadata «Read» kommt automatisch dazu).</li>
+      <li>Ablaufdatum wählen (höchstens 1 Jahr), Token erzeugen, hier einfügen, «Testen» und «Speichern».</li>
+    </ol>
+    <label>Token<input id="s-token" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…"></label>
+    <p class="hint">Das Token bleibt nur in diesem Browser gespeichert und wird nur an api.github.com geschickt.</p>
+    <p class="status" id="s-status" role="status"></p>
+    <div class="fbtns">
+      <button type="button" class="btn del" id="s-remove">Token entfernen</button>
+      <button type="button" class="btn" id="s-test">Testen</button>
+      <button type="button" class="btn" id="s-close">Schliessen</button>
+      <button type="submit" class="btn main" id="s-save">Speichern</button>
+    </div>
+  </form>
+</dialog>
+
+<datalist id="towns"></datalist>
+<div id="toast" role="status" aria-live="polite" hidden><span id="tmsg"></span><button type="button" id="tundo" hidden>Rückgängig</button></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script src="app.js"></script>
+</body>
+</html>

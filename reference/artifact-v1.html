@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Race Calendar 2027</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday planner, kept as exact as a timing desk
+   IDEA a race bib pinned over a Swiss topographic map
+   PICTURE the map with pins in map-legend inks (road red, forest green, contour brown), plus a 12-month season strip
+   COLOUR white paper, lake blue, bib red, forest green, contour brown, ink for my own runs
+   TYPE Barlow Condensed for bib numerals and titles, Barlow for text
+   LAYOUT laptop: filters across, map left, bib and list right; phone: title, map, filters, bib, list */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1214);--ink:light-dark(#14171a,#eef0f2);--mute:light-dark(#59616a,#9ca5ad);--line:light-dark(#e1e3e6,#2a3036);--panel:light-dark(#f4f5f6,#171b1f);--sea:light-dark(#e3edf4,#0d1820);--land:light-dark(#f1eee4,#1a1e22);--ch:light-dark(#ffffff,#252b31);--border:light-dark(#8d887b,#5d666f);--lake:light-dark(#a6d2ef,#1f4563);--river:light-dark(#71b1dd,#2c6890);--road:light-dark(#d81e17,#ff5a4e);--trail:light-dark(#18764b,#48b77f);--mountain:light-dark(#9a4c17,#e08f52);--mine:light-dark(#14171a,#f2f4f6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--road);outline-offset:2px}
+.band{padding-inline:max(4vw,16px)}
+.wrap{max-width:1320px;margin:0 auto}
+.top{padding-top:clamp(20px,3vw,36px);padding-bottom:14px}
+.top .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+h1{font:700 clamp(34px,5vw,50px)/1.02 "Barlow Condensed",sans-serif;letter-spacing:-.01em;margin:0}
+#sum{margin:6px 0 0;color:var(--mute)}
+#sum b{color:var(--ink);font-weight:600}
+.btn{min-height:44px;padding:0 16px;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;border:1px solid var(--line);background:var(--bg);font-weight:600}
+.btn:hover{border-color:var(--ink)}
+.btn.main{background:var(--road);border-color:var(--road);color:#fff}
+.btn.main:hover{filter:brightness(1.08)}
+.filters{padding-bottom:18px}
+.filters .wrap{display:grid;gap:14px;padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+#months{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px}
+.mo{display:grid;grid-template-rows:52px auto;gap:3px;padding:6px 2px 4px;border:1px solid transparent;border-radius:8px;background:none;text-align:center}
+.mo .bar{position:relative;display:flex;align-items:end;justify-content:center;border-bottom:1px solid var(--line)}
+.mo .bar i{display:block;width:min(70%,26px);background:var(--border);border-radius:3px 3px 0 0;min-height:2px}
+.mo .bar b{position:absolute;inset:auto 0 calc(var(--h) + 2px);font:600 13px/1 Barlow,sans-serif}
+.mo span{font:600 14px/1.2 "Barlow Condensed",sans-serif}
+.mo:hover{border-color:var(--line)}
+.mo[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.mo[aria-pressed=true] .bar i{background:var(--road)}
+#fdet>summary{list-style:none;display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);font-weight:600;cursor:pointer}
+#fdet>summary::-webkit-details-marker{display:none}
+#fdet[open]>summary{margin-bottom:12px}
+@media(min-width:601px){#fdet>summary{display:none}}
+.groups{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center}
+.grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.grp>span{font-size:14px;color:var(--mute);margin-right:2px}
+.chip{min-height:36px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:var(--bg);font-size:15px;font-weight:500;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.chip[aria-pressed=true] .dot{box-shadow:0 0 0 1.5px var(--bg)}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
+.t-road{--c:var(--road)}.t-trail{--c:var(--trail)}.t-mountain{--c:var(--mountain)}.t-mine{--c:var(--mine)}
+.dot{background:var(--c)}
+.clear{background:none;border:0;color:var(--road);font-weight:600;font-size:15px;min-height:36px;padding:0 4px}
+.content{padding-bottom:36px}
+.content .wrap{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px;align-items:start}
+.mapcol{position:sticky;top:12px}
+#map{position:relative;height:clamp(420px,74vh,760px);border-radius:12px;overflow:hidden;background:var(--sea);border:1px solid var(--line);touch-action:none}
+#map>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+#map.pick{cursor:crosshair;box-shadow:inset 0 0 0 3px var(--road)}
+.land{fill:var(--land);stroke:none}
+.ch{fill:var(--ch);stroke:none}
+.bord{fill:none;stroke:var(--border);stroke-width:1px;vector-effect:non-scaling-stroke}
+.chb{fill:none;stroke:var(--ink);stroke-width:1.4px;vector-effect:non-scaling-stroke;opacity:.55}
+.lake{fill:var(--lake);stroke:var(--river);stroke-width:.6px;vector-effect:non-scaling-stroke}
+.river{fill:none;stroke:var(--river);stroke-width:1px;vector-effect:non-scaling-stroke;opacity:.8}
+.grat{fill:none;stroke:var(--line);stroke-width:1px;vector-effect:non-scaling-stroke}
+.city circle{fill:var(--mute)}
+.city text{fill:var(--mute);font-family:Barlow,sans-serif;font-weight:500;paint-order:stroke;stroke:var(--bg);stroke-width:3px;stroke-linejoin:round}
+.pin{fill:var(--c);stroke:var(--bg);stroke-width:1.6px;vector-effect:non-scaling-stroke;cursor:pointer}
+.pin.exp{fill:var(--bg);stroke:var(--c);stroke-width:2.6px}
+.pin.reg{stroke:var(--ink);stroke-width:2.8px}
+.pin.mine{fill:var(--mine)}
+.pin.on{stroke:var(--ink);stroke-width:3px}
+.plab{fill:var(--ink);font-family:"Barlow Condensed",sans-serif;font-weight:700;paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round;pointer-events:none}
+.tools{position:absolute;top:10px;right:10px;display:grid;gap:6px}
+.tools button{width:44px;height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);font-weight:700;font-size:18px;line-height:1}
+.tools .fit{font-size:13px}
+#mapnote{position:absolute;left:10px;bottom:10px;right:64px;font-size:13px;color:var(--mute);pointer-events:none}
+#mapnote:not(:empty){background:color-mix(in srgb,var(--bg) 85%,transparent);padding:4px 8px;border-radius:6px;width:max-content;max-width:calc(100% - 74px)}
+#pickbar{position:absolute;top:10px;left:10px;right:64px;display:none;gap:10px;align-items:center;background:var(--road);color:#fff;padding:8px 12px;border-radius:8px;font-weight:600}
+#map.pick #pickbar{display:flex}
+#pickbar button{margin-left:auto;background:#fff;color:#14171a;border:0;border-radius:6px;min-height:36px;padding:0 10px;font-weight:600}
+#tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);padding:5px 9px;border-radius:6px;font-size:14px;line-height:1.3;white-space:nowrap;display:none;z-index:2}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:14px;color:var(--mute)}
+.legend span{display:inline-flex;gap:6px;align-items:center}
+.ring{width:10px;height:10px;border-radius:50%;border:2.5px solid var(--road);display:inline-block}
+.ringk{width:12px;height:12px;border-radius:50%;background:var(--road);box-shadow:0 0 0 2px var(--ink);display:inline-block}
+.bib{position:relative;border:2px solid var(--ink);border-radius:12px;background:var(--ch);overflow:hidden;margin-bottom:22px}
+.bib:empty{display:none}
+.bib .hole{position:absolute;width:12px;height:12px;border-radius:50%;background:var(--bg);border:1.5px solid var(--border)}
+.bibtop{display:flex;justify-content:space-between;gap:10px;align-items:center;background:var(--c);color:light-dark(#fff,#0f1214);padding:9px 34px;font:600 16px/1.2 "Barlow Condensed",sans-serif}
+.t-mine .bibtop{color:var(--bg)}
+.bibbody{padding:14px 20px 18px}
+.bibhead{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;align-items:center}
+.big{font:700 clamp(60px,7vw,78px)/.85 "Barlow Condensed",sans-serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.bm{font:700 22px/1.05 "Barlow Condensed",sans-serif;text-transform:uppercase}
+.bm small{display:block;font:500 15px/1.3 Barlow,sans-serif;text-transform:none;color:var(--mute)}
+.bib h2{font:700 30px/1.05 "Barlow Condensed",sans-serif;margin:12px 0 2px;text-wrap:balance}
+.where{margin:0;color:var(--mute)}
+table{border-collapse:collapse;width:100%;margin:12px 0 4px;font-size:15px}
+th,td{padding:6px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal;padding-left:0}
+th{font-weight:500;color:var(--mute);font-size:13px}
+td{font-variant-numeric:tabular-nums}
+tr.hit td:first-child{font-weight:700}
+.scroll{overflow-x:auto}
+.note{margin:10px 0 0;font-size:15px}
+.near{margin:8px 0 0;font-size:14px;color:var(--mute)}
+.plan{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.plan button{flex:1 1 auto;min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--bg);font-weight:600;font-size:15px}
+.plan button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.acts{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:12px;align-items:center}
+.acts a,.acts button{color:var(--ink);font-weight:600;font-size:15px;background:none;border:0;padding:0;min-height:36px;text-decoration:underline;text-underline-offset:3px}
+.listhead{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;margin-bottom:8px}
+.listhead h3{font:700 22px/1.1 "Barlow Condensed",sans-serif;margin:0}
+.search{display:flex;gap:8px;flex-wrap:wrap}
+.search input,.search select{min-height:40px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 10px;font-size:16px}
+.search input{width:min(100%,190px)}
+#list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.row{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:10px 6px}
+.row:hover{background:var(--panel)}
+.row.on{background:var(--panel)}
+.row.on .d b{color:var(--c)}
+.row .d{text-align:center;line-height:1}
+.row .d b{display:block;font:700 30px/1 "Barlow Condensed",sans-serif}
+.row .d i{font:600 14px/1.2 "Barlow Condensed",sans-serif;font-style:normal;text-transform:uppercase;color:var(--mute)}
+.row strong{display:block;font-weight:600;line-height:1.25}
+.row small{display:block;color:var(--mute);font-size:14px}
+.tags{display:grid;justify-items:end;gap:4px}
+.pill{font-size:13px;padding:1px 8px;border-radius:99px;border:1px solid var(--line);white-space:nowrap;color:var(--mute)}
+.pill.k{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.empty{padding:22px 4px;color:var(--mute)}
+.banner{margin:0 0 12px;padding:10px 12px;border-radius:8px;background:var(--panel);border:1px solid var(--line);font-size:15px}
+.banner:empty{display:none}
+.foot{padding-bottom:40px;color:var(--mute);font-size:14px}
+.foot .wrap{border-top:1px solid var(--line);padding-top:14px}
+dialog{border:0;border-radius:14px;padding:0;width:min(640px,calc(100vw - 24px));max-height:calc(100vh - 24px);background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(10,12,14,.5)}
+form{padding:20px;display:grid;gap:12px}
+form h2{font:700 28px/1.1 "Barlow Condensed",sans-serif;margin:0}
+.fg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+label{display:grid;gap:4px;font-size:14px;color:var(--mute);font-weight:500}
+label.cb{display:flex;align-items:center;gap:8px;color:var(--ink);font-size:15px;min-height:44px}
+form input,form select,form textarea{min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:8px 10px;font-size:16px;color:var(--ink);width:100%}
+form input[type=checkbox]{width:20px;min-height:20px;height:20px;accent-color:var(--road)}
+form textarea{min-height:70px;resize:vertical}
+.crow{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr) 44px;gap:8px;align-items:end}
+.crow button{height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:18px}
+.loc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:end}
+.fbtns{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;align-items:center}
+.fbtns .del{margin-right:auto;color:var(--road);border-color:transparent;background:none}
+.hint{font-size:14px;color:var(--mute);margin:0}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:10px;display:none;gap:12px;align-items:center;z-index:9;max-width:calc(100vw - 32px)}
+#toast.show{display:flex}
+#toast button{background:none;border:0;color:var(--bg);font-weight:700;text-decoration:underline;min-height:36px}
+@media(max-width:900px){.content .wrap{grid-template-columns:minmax(0,1fr)}.mapcol{position:static}#map{height:clamp(320px,58vh,520px)}}
+@media(max-width:600px){.fg,.loc{grid-template-columns:minmax(0,1fr)}.loc button{width:100%}.mo{grid-template-rows:40px auto}.mo span{font-size:13px}.filters .wrap{padding:12px}.bibtop{padding:9px 28px}.bibbody{padding:12px 14px 16px}th,td{padding:6px 4px}.search input{width:100%}.search{width:100%}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header class="band top"><div class="wrap">
+  <div><h1>Race calendar 2027</h1><p id="sum">Loading your calendar…</p></div>
+  <button class="btn main" id="add" type="button">+ Add a race or run</button>
+</div></header>
+
+<section class="band filters" aria-label="Filters"><div class="wrap">
+  <div id="months" role="group" aria-label="Months"></div>
+  <details id="fdet" open><summary id="fsum">Filters</summary><div class="groups" id="chips"></div></details>
+</div></section>
+
+<main class="band content"><div class="wrap">
+  <div class="mapcol">
+    <div id="map">
+      <svg id="svg" role="img" aria-label="Map of races"></svg>
+      <div id="pickbar"><span>Click the map to place it</span><button type="button" id="pickx">Cancel</button></div>
+      <div class="tools"><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="zout" aria-label="Zoom out">−</button><button type="button" id="fit" class="fit" aria-label="Fit shown races">Fit</button></div>
+      <div id="mapnote"></div><div id="tip"></div>
+    </div>
+    <div class="legend">
+      <span><i class="dot t-road"></i>Road</span><span><i class="dot t-trail"></i>Trail</span><span><i class="dot t-mountain"></i>Mountain</span><span><i class="dot t-mine"></i>My runs</span><span><i class="ring"></i>Date not confirmed</span><span><i class="ringk"></i>Registered</span>
+    </div>
+  </div>
+  <aside>
+    <p class="banner" id="banner"></p>
+    <article class="bib" id="bib" aria-live="polite"></article>
+    <div class="listhead"><h3 id="lcount">Races</h3>
+      <div class="search"><input id="q" type="search" placeholder="Search name or place" aria-label="Search"><select id="sort" aria-label="Sort"><option value="date">By date</option><option value="dist">Longest first</option><option value="climb">Most climbing</option></select></div>
+    </div>
+    <ol id="list"></ol>
+  </aside>
+</div></main>
+
+<footer class="band foot"><div class="wrap">Race dates, distances and climbing were gathered on 1 Dec 2026 from organiser, Swiss tourism and race-calendar listings. “Date not confirmed” means the 2027 date is projected from the usual pattern or only listed by third parties. Check the organiser’s site before you book.</div></footer>
+
+<dialog id="dlg"><form id="frm" method="dialog">
+  <h2 id="ftitle">Add a race or run</h2>
+  <div class="fg">
+    <label>What is it<select id="f-kind"><option value="race">Competition</option><option value="mine">My own run</option></select></label>
+    <label>Type<select id="f-type"><option value="road">Road</option><option value="trail">Trail</option><option value="mountain">Mountain</option></select></label>
+  </div>
+  <label>Name<input id="f-name" required maxlength="90" placeholder="e.g. Uetliberg long run"></label>
+  <div class="fg">
+    <label>Date<input id="f-date" type="date" required></label>
+    <label>Ends (optional)<input id="f-end" type="date"></label>
+  </div>
+  <label class="cb"><input id="f-conf" type="checkbox" checked>Date is confirmed</label>
+  <label>Place<input id="f-place" list="towns" maxlength="80" placeholder="Start typing a town"></label>
+  <div class="loc">
+    <label>Latitude<input id="f-lat" inputmode="decimal" placeholder="47.37"></label>
+    <label>Longitude<input id="f-lon" inputmode="decimal" placeholder="8.54"></label>
+    <button type="button" class="btn" id="f-pick">Pick on map</button>
+  </div>
+  <div id="f-courses" class="fg" style="grid-template-columns:minmax(0,1fr)"></div>
+  <button type="button" class="btn" id="f-addc" style="justify-self:start">+ Another distance</button>
+  <div class="fg">
+    <label>My plan<select id="f-plan"><option value="">No plan yet</option><option value="interested">Interested</option><option value="registered">Registered</option><option value="done">Done</option></select></label>
+    <label>Result or time (optional)<input id="f-result" maxlength="40" placeholder="e.g. 1:38:20"></label>
+  </div>
+  <label>Website (https://…)<input id="f-url" type="url" maxlength="300" placeholder="https://"></label>
+  <label>Notes<textarea id="f-note" maxlength="600"></textarea></label>
+  <p class="hint" id="f-err"></p>
+  <div class="fbtns"><button type="button" class="btn del" id="f-del">Delete</button><button type="button" class="btn" id="f-cancel">Cancel</button><button type="submit" class="btn main" id="f-save">Save</button></div>
+</form></dialog>
+<datalist id="towns"></datalist>
+<div id="toast" role="status" aria-live="polite"><span id="tmsg"></span><button type="button" id="tundo">Undo</button></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
+<script>
+{
+const C3=(n,km,up)=>({n,km,up});
+const S=(id,name,date,end,conf,place,region,lat,lon,type,cs,url,note)=>({id,kind:'race',name,date,end,conf,place,region,lat,lon,type,courses:cs.map(c=>C3(...c)),url,note});
+const SEED=[
+S('kerzerslauf','Kerzerslauf','2027-03-20','',true,'Kerzers','FR',46.975,7.195,'road',[['Classic 15 km',15,null],['10 km',10,null],['5 km',5,null]],'https://www.kerzerslauf.ch','The traditional Swiss season opener through the Seeland, past the Niederried reservoir.'),
+S('zurich-marathon','Zürich Marathon','2027-04-11','',true,'Zürich','ZH',47.3655,8.545,'road',[['Marathon',42.195,147],['Half marathon',21.1,null],['Z10 – Zurich 10k',10,null]],'https://www.zuerichmarathon.ch','Flat, officially measured course from Sechseläutenplatz along the lake to Meilen. Trams stop in the centre during the race.'),
+S('luzerner-stadtlauf','Luzerner Stadtlauf','2027-04-24','',true,'Luzern','LU',47.0516,8.306,'road',[['Altstadt classic',7.2,null]],'https://www.luzernerstadtlauf.ch','Old-town loops with categories from 1.5 to 7.2 km; central Switzerland’s biggest running party.'),
+S('geneve-marathon','Generali Genève Marathon','2027-05-09','',true,'Genève','GE',46.207,6.15,'road',[['Marathon',42.195,139],['Half marathon',21.1,61],['10 km',10,null]],'https://generaligenevemarathon.com/en/','Hosts the 2027 Swiss Marathon Championships. Starts in Cologny, finishes at the Pont du Mont-Blanc. Race weekend 8–9 May.'),
+S('gp-winterthur','Grand Prix Winterthur','2027-05-09','',true,'Winterthur','ZH',47.4999,8.724,'road',[['Half marathon',21.1,null],['10 km',10,null],['5 km',5,null]],'https://gp-winterthur.ch/','Formerly the Winterthur Marathon, now a half marathon and shorter races. Same day as Genève.'),
+S('gp-bern','Grand Prix von Bern','2027-05-15','',true,'Bern','BE',46.958,7.463,'road',[['10 miles',16.093,204],['Altstadt GP',4.7,null]],'https://gpbern.ch/','“The most beautiful 10 miles”: hilly, through the old town and along the Aare. Around 30,000 runners.'),
+S('sola','SOLA-Stafette','2027-05-22','',true,'Zürich','ZH',47.3976,8.5296,'trail',[['Shortest relay leg',3.7,null],['Longest relay leg',14.1,null]],'https://www.asvz.ch/sola','ASVZ relay for teams of 14: 114 km and 2,640 m of climbing in and around Zürich. Teams need 8 ASVZ-eligible runners.'),
+S('biel','Bieler Lauftage','2027-06-11','2027-06-12',true,'Biel/Bienne','BE',47.1626,7.277,'road',[['100 km',100,618],['Night half marathon',21.1,75],['Night run',10.2,7]],'https://www.100km.ch','The 100 km starts Friday at 22:00 and runs through the night. Held since 1959.'),
+S('aletsch','Aletsch Halbmarathon','2027-06-27','',true,'Aletsch Arena','VS',46.392,8.064,'mountain',[['Half marathon',21.1,1148]],'','High-alpine half marathon above the Aletsch Glacier.'),
+S('zermatt-marathon','Zermatt Marathon','2027-07-03','',true,'St. Niklaus','VS',46.177,7.803,'mountain',[['Ultra',45.6,2458],['Marathon',42.195,1944],['Half marathon',21.1,1336]],'','Point-to-point climb up the Mattertal towards the Matterhorn.'),
+S('bernina-ultraks','Bernina Ultraks','2027-07-03','',true,'Pontresina','GR',46.493,9.902,'trail',[['Marathon',42.2,2600],['30 km',30.1,1700],['16 km',16.3,880]],'','Same day as the Zermatt Marathon.'),
+S('verbier','Trail Verbier St-Bernard','2027-07-09','2027-07-11',true,'Verbier','VS',46.096,7.228,'trail',[['X-Alpine',140,8900],['X-Traversée',77,5000],['Verbier Marathon',43,3000],['X-Plore',28,1700]],'https://verbier.utmb.world','UTMB World Series. The X-Alpine starts Friday 22:00 and crosses the Grand St-Bernard pass.'),
+S('eiger','Eiger Ultra Trail','2027-07-17','2027-07-18',true,'Grindelwald','BE',46.624,8.041,'trail',[['E101',101,6700],['E51',51,3100],['E35 North Face',35,2500]],'https://eiger.utmb.world','Race week 14–18 July (the 250 km team race starts on 14 July). E101 starts 04:00 with a 25 h limit.'),
+S('davos','Davos X-Trails','2027-07-24','',true,'Davos','GR',46.8027,9.836,'trail',[['Diamond',68.4,2606],['Gold',42.9,1424],['Silver',23.8,631],['1K Vertical',6.94,1080]],'','The former Swiss Alpine Marathon. Silver runs Klosters → Davos; the vertical is on Friday evening.'),
+S('swiss-alps-100','Swiss Alps 100','2027-08-06','2027-08-08',true,'Fiesch','VS',46.4,8.135,'trail',[['160 km',160,10150],['100 km',100,6250],['50 km',50,3210],['Vertical',10.3,1830]],'','Along the Aletsch Glacier and three suspension bridges. Climbing figures are from the 2026 edition.'),
+S('glacier-3000','Glacier 3000 Run','2027-08-07','',true,'Gstaad','BE',46.475,7.286,'mountain',[['Gstaad → Glacier 3000',26,1900]],'','Finishes high on the Glacier 3000 plateau. Same day as Sierre-Zinal.'),
+S('sierre-zinal','Sierre-Zinal','2027-08-07','',true,'Sierre','VS',46.292,7.535,'mountain',[['Course des cinq 4000',31,2200]],'https://www.sierre-zinal.com','Brutal first climb, then a fast balcony trail facing five 4000 m peaks; 1,100 m of descent.'),
+S('matterhorn-ultraks','Matterhorn Ultraks','2027-08-21','2027-08-22',true,'Zermatt','VS',46.0207,7.7491,'trail',[['Sky',49,3600],['Mountain',32,2000],['Extreme',26,3066],['Active',19,1150],['Vertinight',4.9,691]],'https://www.matterhorn-ultraks.ch','Race weekend 20–22 August. Extreme is part of the Skyrunner World Series.'),
+S('inferno-hm','Inferno Halbmarathon','2027-08-21','',false,'Lauterbrunnen','BE',46.5935,7.909,'mountain',[['Half marathon',21.1,2175]],'','Listings disagree on the 2027 date (15 or 21 August).'),
+S('engadin-sommerlauf','Engadiner Sommerlauf','2027-08-22','',true,'Sils → St. Moritz','GR',46.429,9.759,'trail',[['Sommerlauf',22.9,227],['Run Pontresina',10.4,null],['Run S',6,null]],'https://www.engadin-sommerlauf.ch','Along the Upper Engadin lakes at 1,800 m. Part of the St. Moritz Running Festival, 20–22 August.'),
+S('jungfrau','Jungfrau-Marathon','2027-09-11','',true,'Interlaken','BE',46.6863,7.8632,'mountain',[['Marathon',42.195,1953]],'https://www.jungfrau-marathon.ch','Interlaken to the Eigergletscher at 2,320 m. Registration opens 14 Feb 2027 at 08:00 and usually sells out.'),
+S('greifenseelauf','Greifenseelauf','2027-09-18','',false,'Uster','ZH',47.35,8.718,'road',[['Half marathon',21.1,97],['10 km',10,null],['Just for fun',5.5,null]],'','Around the Greifensee through reeds and forest. Usually the third Saturday of September.'),
+S('stralugano','StraLugano','2027-09-25','2027-09-26',false,'Lugano','TI',46.0037,8.9511,'road',[['Half marathon',21.1,null],['10 km CityRun',10,null],['Monte Brè Run',9,730]],'https://www.stralugano.ch','Lakefront weekend: 10 km on Saturday, half marathon and Monte Brè run on Sunday (combine them as the StraCombinata).'),
+S('morat-fribourg','Morat-Fribourg','2027-10-03','',true,'Murten → Fribourg','FR',46.928,7.117,'road',[['Classic',17.17,388]],'https://fribourg.ch/en/regionmurtensee/events/race-murten-fribourg/','A classic since the 1930s. The Sonnaz climb decides it, then one last kick up the Route des Alpes.'),
+S('generoso-trail','Generoso Trail','2027-10-17','',false,'Mendrisio','TI',45.8705,8.981,'mountain',[['Mendrisio → Monte Generoso',12,1437]],'https://montegeneroso.ch/en/generoso-trail','Uphill through the woods to the summit at 1,704 m. Limited to 250 runners; usually the third Sunday of October.'),
+S('lausanne-marathon','Lausanne Marathon','2027-10-24','',false,'Lausanne','VD',46.507,6.626,'road',[['Marathon',42.195,80],['Half marathon',21.1,null],['10 km',10,null]],'https://www.lausanne-marathon.com','Out and back along Lake Geneva and Lavaux. Calendars list 24 Oct, but it is usually the last Sunday of October (31 Oct, same day as Lucerne).'),
+S('swisscitymarathon','SwissCityMarathon Lucerne','2027-10-31','',true,'Luzern','LU',47.0525,8.336,'road',[['Marathon',42.195,null],['Half marathon',21.1,null],['10 km',10,null]],'https://www.swisscitymarathon.ch','Along Lake Lucerne and through the football stadium, the KKL and the old town to the Swiss Museum of Transport.'),
+S('escalade','Course de l’Escalade','2027-12-04','2027-12-05',false,'Genève','GE',46.2,6.145,'road',[['Adult race (3 laps)',7.3,155]],'','Old-town loops; Switzerland’s biggest race. Usually the first weekend of December.'),
+S('silvesterlauf','Zürcher Silvesterlauf','2027-12-12','',false,'Zürich','ZH',47.372,8.539,'road',[['Main race',8.5,null]],'https://www.silvesterlauf.ch','Festive loops through the lit-up city centre. Usually the second Sunday of December.')
+];
+const TOWNS=[['Zürich',47.3769,8.5417],['Winterthur',47.4997,8.7241],['Uster',47.348,8.718],['Uetliberg',47.3497,8.4917],['Baden',47.4733,8.3086],['Aarau',47.3925,8.0444],['Basel',47.5596,7.5886],['Bern',46.948,7.4474],['Thun',46.758,7.628],['Interlaken',46.6863,7.8632],['Grindelwald',46.6242,8.0414],['Lauterbrunnen',46.5935,7.9091],['Adelboden',46.492,7.56],['Kandersteg',46.495,7.674],['Gstaad',46.475,7.286],['Biel/Bienne',47.1368,7.2468],['Solothurn',47.2088,7.5323],['Fribourg',46.8065,7.162],['Murten',46.9282,7.117],['Neuchâtel',46.99,6.9293],['La Chaux-de-Fonds',47.1035,6.8328],['Lausanne',46.5197,6.6323],['Montreux',46.4312,6.9107],['Genève',46.2044,6.1432],['Nyon',46.3833,6.2398],['Champéry',46.177,6.87],['Sion',46.2331,7.3606],['Sierre',46.292,7.535],['Martigny',46.1027,7.0727],['Verbier',46.0961,7.2286],['Zermatt',46.0207,7.7491],['Saas-Fee',46.108,7.928],['Visp',46.2934,7.8815],['Brig',46.3159,7.9877],['Fiesch',46.4,8.135],['Leukerbad',46.379,7.627],['Luzern',47.0502,8.3093],['Zug',47.1662,8.5155],['Schwyz',47.0207,8.653],['Altdorf',46.8805,8.6444],['Engelberg',46.8196,8.4074],['Stans',46.958,8.366],['Sarnen',46.896,8.246],['Andermatt',46.6355,8.594],['St. Gallen',47.4245,9.3767],['Appenzell',47.331,9.409],['Frauenfeld',47.5536,8.8987],['Schaffhausen',47.6973,8.6349],['Rapperswil',47.2267,8.8184],['Glarus',47.0404,9.0681],['Chur',46.8508,9.532],['Flims',46.836,9.284],['Davos',46.8027,9.836],['Klosters',46.869,9.877],['St. Moritz',46.4908,9.8355],['Pontresina',46.493,9.902],['Scuol',46.796,10.298],['Lugano',46.0037,8.9511],['Mendrisio',45.8705,8.981],['Chiasso',45.835,9.03],['Monte Generoso',45.93,9.02],['Bellinzona',46.1955,9.0244],['Locarno',46.1709,8.7995],['Ascona',46.157,8.772],['Airolo',46.529,8.61],['Como',45.808,9.085],['Milano',45.4642,9.19],['Chamonix',45.9237,6.8694],['Konstanz',47.6779,9.1732],['Freiburg im Breisgau',47.999,7.842],['Strasbourg',48.5734,7.7521],['Innsbruck',47.2692,11.4041],['München',48.137,11.575],['Lyon',45.764,4.8357]];
+const CITIES=[['Zürich',8.5417,47.3769],['Bern',7.4474,46.948],['Basel',7.5886,47.5596],['Genève',6.1432,46.2044],['Lausanne',6.6323,46.5197],['Luzern',8.3093,47.0502],['Lugano',8.9511,46.0037],['St. Gallen',9.3767,47.4245],['Chur',9.532,46.8508],['Sion',7.3606,46.2331]];
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const TYPES={road:'Road',trail:'Trail',mountain:'Mountain'};
+const PLAN={interested:'Interested',registered:'Registered',done:'Done'};
+const DIST=[['≤12 km',0,12],['12–25 km',12,25],['25–43 km',25,43],['Ultra 43+',43,1e9]];
+const CLIMB=[['<300 m',0,300],['300–1000 m',300,1000],['1000–2000 m',1000,2000],['2000+ m',2000,1e9]];
+const TODAY=new Date();TODAY.setHours(0,0,0,0);
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{if(v===null||v===undefined||v==='')return null;const n=parseFloat(String(v).replace(',','.'));return Number.isFinite(n)?n:null};
+const isD=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||'');
+const pd=s=>{const p=s.split('-').map(Number);return new Date(p[0],p[1]-1,p[2])};
+const days=s=>Math.round((pd(s)-TODAY)/864e5);
+const fkm=k=>k==null?'—':(Math.round(k*10)/10).toLocaleString('en-GB');
+const fm=m=>m==null?'—':Math.round(m).toLocaleString('en-GB');
+let items=[],sel=null,mode='loading',db=null,readOnly=false,editId=null,undoFn=null,toastT=0;
+const F={months:new Set(),kinds:new Set(['race','mine']),types:new Set(),dist:new Set(),climb:new Set(),conf:false,picks:false,q:'',sort:'date'};
+
+function norm(d,id){
+  const cs=Array.isArray(d.courses)?d.courses.map(x=>({n:String((x&&x.n)||'').slice(0,60),km:num(x&&x.km),up:num(x&&x.up)})).filter(x=>x.km!=null||x.n):[];
+  const lat=num(d.lat),lon=num(d.lon);
+  return {id:String(id),kind:d.kind==='mine'?'mine':'race',name:String(d.name||'Untitled').slice(0,90),date:isD(d.date)?d.date:'',end:isD(d.end)?d.end:'',conf:d.conf!==false,place:String(d.place||'').slice(0,80),region:String(d.region||'').slice(0,10),lat:lat!=null&&Math.abs(lat)<=90?lat:null,lon:lon!=null&&Math.abs(lon)<=180?lon:null,type:TYPES[d.type]?d.type:'road',courses:cs,url:/^https:\/\//.test(d.url||'')?String(d.url):'',note:String(d.note||'').slice(0,600),plan:PLAN[d.plan]?d.plan:'',result:String(d.result||'').slice(0,40)};
+}
+const body=it=>{const o={...it};delete o.id;return o};
+const tcls=it=>it.kind==='mine'?'t-mine':'t-'+it.type;
+const inBin=(v,b)=>v!=null&&v>=b[1]&&v<b[2];
+function courseOK(c){
+  if(F.dist.size&&![...F.dist].some(i=>inBin(c.km,DIST[i])))return false;
+  if(F.climb.size&&![...F.climb].some(i=>inBin(c.up,CLIMB[i])))return false;
+  return true;
+}
+function ok(it,noMonth){
+  if(!F.kinds.has(it.kind))return false;
+  if(F.types.size&&!F.types.has(it.type))return false;
+  if(F.conf&&!it.conf&&it.kind==='race')return false;
+  if(F.picks&&!it.plan)return false;
+  if(F.q){const q=F.q.toLowerCase();if(!(it.name+' '+it.place+' '+it.region+' '+it.note).toLowerCase().includes(q))return false}
+  if(!noMonth&&F.months.size&&!(it.date&&F.months.has(pd(it.date).getMonth())))return false;
+  if(F.dist.size||F.climb.size)return it.courses.some(courseOK);
+  return true;
+}
+const maxOf=(it,k)=>Math.max(-1,...it.courses.map(c=>c[k]??-1));
+function sorted(a){
+  const s=[...a];
+  if(F.sort==='dist')s.sort((x,y)=>maxOf(y,'km')-maxOf(x,'km'));
+  else if(F.sort==='climb')s.sort((x,y)=>maxOf(y,'up')-maxOf(x,'up'));
+  else s.sort((x,y)=>(x.date||'9999').localeCompare(y.date||'9999')||x.name.localeCompare(y.name));
+  return s;
+}
+function dlabel(it,long){
+  if(!it.date)return 'No date';
+  const a=pd(it.date);
+  if(it.end&&it.end>it.date){const b=pd(it.end);return a.getMonth()===b.getMonth()?`${a.getDate()}–${b.getDate()} ${MON[b.getMonth()]}`:`${a.getDate()} ${MON[a.getMonth()]} – ${b.getDate()} ${MON[b.getMonth()]}`}
+  return a.toLocaleDateString('en-GB',long?{weekday:'long',day:'numeric',month:'long'}:{weekday:'short',day:'numeric',month:'short'});
+}
+function when(it){
+  if(!it.date)return '';
+  const d=days(it.date);
+  return d===0?'today':d>0?`in ${d} day${d===1?'':'s'}`:`${-d} day${d===-1?'':'s'} ago`;
+}
+function nextId(){const up=sorted(items.filter(i=>ok(i)&&i.date&&days(i.date)>=0));return (up[0]||sorted(items.filter(i=>ok(i)))[0]||{}).id||null}
+
+function renderMonths(){
+  const base=items.filter(i=>ok(i,true)),cnt=Array(12).fill(0);
+  base.forEach(i=>{if(i.date)cnt[pd(i.date).getMonth()]++});
+  const mx=Math.max(1,...cnt);
+  $('#months').innerHTML=MON.map((m,i)=>{const h=Math.round(cnt[i]/mx*100);return `<button type="button" class="mo" data-m="${i}" aria-pressed="${F.months.has(i)}" aria-label="${m}: ${cnt[i]} shown"><span class="bar" style="--h:${h}%"><i style="height:${h}%"></i><b>${cnt[i]||''}</b></span><span>${m}</span></button>`}).join('');
+}
+function chip(group,val,label,on,extra){return `<button type="button" class="chip" data-g="${group}" data-v="${val}" aria-pressed="${on}">${extra||''}${label}</button>`}
+function renderChips(){
+  const na=F.types.size+F.dist.size+F.climb.size+(F.conf?1:0)+(F.picks?1:0)+(F.q?1:0)+(F.kinds.size<2?1:0);
+  $('#fsum').textContent=na?`Filters · ${na} active`:'Filters';
+  const any=F.months.size||F.types.size||F.dist.size||F.climb.size||F.conf||F.picks||F.q||F.kinds.size<2;
+  $('#chips').innerHTML=
+   `<div class="grp"><span>Show</span>${chip('kind','race','Competitions',F.kinds.has('race'))}${chip('kind','mine','My runs',F.kinds.has('mine'),'<i class="dot t-mine"></i>')}</div>`+
+   `<div class="grp"><span>Terrain</span>${Object.keys(TYPES).map(t=>chip('type',t,TYPES[t],F.types.has(t),`<i class="dot t-${t}"></i>`)).join('')}</div>`+
+   `<div class="grp"><span>Distance</span>${DIST.map((b,i)=>chip('dist',i,b[0],F.dist.has(i))).join('')}</div>`+
+   `<div class="grp"><span>Climb</span>${CLIMB.map((b,i)=>chip('climb',i,b[0],F.climb.has(i))).join('')}</div>`+
+   `<div class="grp">${chip('conf',1,'Confirmed dates only',F.conf)}${chip('picks',1,'My picks only',F.picks)}${any?'<button type="button" class="clear" id="clr">Clear filters</button>':''}</div>`;
+}
+function courseLine(it){
+  const c=it.courses.filter(courseOK);const m=(c.length?c:it.courses)[0];
+  if(!m)return '';
+  const more=it.courses.length-1;
+  return ` · ${fkm(m.km)} km${m.up!=null?` · ${fm(m.up)} m↑`:''}${more>0?` (+${more})`:''}`;
+}
+function renderList(vis){
+  $('#lcount').textContent=`${vis.length} ${vis.length===1?'entry':'entries'}`;
+  if(mode==='loading'){$('#list').innerHTML='<li class="empty">Loading your calendar…</li>';return}
+  if(!vis.length){
+    const noMine=F.kinds.has('mine')&&!F.kinds.has('race')&&!items.some(i=>i.kind==='mine');
+    $('#list').innerHTML=`<li class="empty">${!items.length?'Your calendar is empty. Add a race or run, or reload the 2027 Swiss race list.'+(mode==='db'&&!readOnly?' <button type="button" class="btn" id="seed" style="margin-top:10px">Load 2027 Swiss races</button>':''):noMine?'No runs of your own yet. Use “+ Add a race or run” or pick a spot on the map.':'Nothing matches these filters.'}</li>`;return;
+  }
+  $('#list').innerHTML=vis.map(it=>{
+    const d=it.date?pd(it.date):null;
+    return `<li><button type="button" class="row ${tcls(it)}${it.id===sel?' on':''}" data-id="${esc(it.id)}"><span class="d"><b>${d?d.getDate():'–'}</b><i>${d?MON[d.getMonth()]:''}</i></span><span><strong>${esc(it.name)}</strong><small>${esc(it.place||'No place')}${esc(courseLine(it))}</small></span><span class="tags"><i class="dot"></i>${it.plan?`<span class="pill k">${PLAN[it.plan]}</span>`:''}${it.kind==='race'&&!it.conf?'<span class="pill">date tbc</span>':''}${it.kind==='mine'?'<span class="pill">my run</span>':''}</span></button></li>`;
+  }).join('');
+}
+function renderSum(vis){
+  if(mode==='loading')return;
+  const reg=items.filter(i=>i.plan==='registered'),up=sorted(vis.filter(i=>i.date&&days(i.date)>=0))[0];
+  const regKm=reg.reduce((s,i)=>s+Math.max(0,maxOf(i,'km')),0);
+  $('#sum').innerHTML=`<b>${vis.length}</b> of ${items.length} shown`+(reg.length?` · <b>${reg.length}</b> registered (${fkm(regKm)} race km)`:'')+(up?` · next: <b>${esc(up.name)}</b> ${esc(when(up))}`:'');
+}
+function renderBib(){
+  const it=items.find(i=>i.id===sel),el=$('#bib');
+  if(!it){el.innerHTML='';el.className='bib';return}
+  const d=it.date?pd(it.date):null;
+  const anyF=F.dist.size||F.climb.size;
+  const rows=it.courses.map(c=>{const g=c.km&&c.up!=null?Math.round(c.up/c.km):null;const ef=c.km!=null?c.km+(c.up||0)/100:null;return `<tr class="${anyF&&courseOK(c)?'hit':''}"><td>${esc(c.n||'Course')}</td><td>${fkm(c.km)}</td><td>${fm(c.up)}</td><td>${g==null?'—':g}</td><td>${c.up==null?'—':fkm(ef)}</td></tr>`}).join('');
+  const near=it.date?items.filter(o=>o.id!==it.id&&o.plan&&o.plan!=='done'&&o.date&&Math.abs(pd(o.date)-pd(it.date))<=21*864e5):[];
+  const status=it.kind==='mine'?'My run':`${TYPES[it.type]} · ${it.conf?'Date confirmed':'Date not confirmed'}`;
+  el.className='bib '+tcls(it);
+  el.innerHTML=`<i class="hole" style="top:8px;left:8px"></i><i class="hole" style="top:8px;right:8px"></i><i class="hole" style="bottom:8px;left:8px"></i><i class="hole" style="bottom:8px;right:8px"></i>
+  <div class="bibtop"><span>${esc(status)}</span><span>${it.region?esc(it.region)+' · ':''}2027</span></div>
+  <div class="bibbody">
+   <div class="bibhead"><div class="big">${d?d.getDate():'–'}</div><div class="bm">${d?MON[d.getMonth()]:'No date'}<small>${esc(dlabel(it,true))}${it.date?' · '+esc(when(it)):''}</small></div></div>
+   <h2>${esc(it.name)}</h2>
+   <p class="where">${esc(it.place||'No place set')}${it.lat==null?' · not on the map':''}${it.result?' · result '+esc(it.result):''}</p>
+   ${rows?`<div class="scroll"><table><thead><tr><th>Course</th><th>km</th><th>Climb m</th><th>m/km</th><th title="Effort km = km + climb/100">Effort km</th></tr></thead><tbody>${rows}</tbody></table></div>`:''}
+   ${it.note?`<p class="note">${esc(it.note)}</p>`:''}
+   ${near.length?`<p class="near">Within 3 weeks: ${near.map(o=>`${esc(o.name)} (${PLAN[o.plan].toLowerCase()}, ${esc(dlabel(o))})`).join('; ')}</p>`:''}
+   ${readOnly?'':`<div class="plan" role="group" aria-label="My plan">${Object.keys(PLAN).map(p=>`<button type="button" data-plan="${p}" aria-pressed="${it.plan===p}">${PLAN[p]}</button>`).join('')}</div>`}
+   <div class="acts">${readOnly?'':'<button type="button" id="bedit">Edit</button>'}${it.url?`<a href="${esc(it.url)}" target="_blank" rel="noopener">Race website ↗</a>`:''}${it.lat!=null?'<button type="button" id="bfly">Show on map</button>':''}</div>
+  </div>`;
+}
+function render(){
+  const vis=sorted(items.filter(i=>ok(i)));
+  renderMonths();renderChips();renderList(vis);renderSum(vis);renderBib();MV.pins(vis);
+}
+
+/* ---------- map ---------- */
+const MV=(()=>{
+  const box=$('#map'),svgEl=$('#svg'),note=t=>{$('#mapnote').textContent=t};
+  if(!window.d3){note('The map library could not load. The list still works.');return {pins(){},fly(){},fit(){},ok:false}}
+  const svg=d3.select(svgEl),g=svg.append('g'),gBase=g.append('g'),gCity=g.append('g'),gPin=g.append('g');
+  const proj=d3.geoMercator(),path=d3.geoPath(proj);
+  const CH={type:'MultiPoint',coordinates:[[5.95,45.82],[10.49,47.81]]};
+  let W=0,H=0,T=d3.zoomIdentity,last=[],geo=null,pickCb=null;
+  const zoom=d3.zoom().scaleExtent([.5,16]).on('zoom',e=>{T=e.transform;g.attr('transform',T);scale()});
+  svg.call(zoom).on('dblclick.zoom',null);
+  function base(){
+    gBase.selectAll('*').remove();
+    gBase.append('path').attr('class','grat').attr('d',path(d3.geoGraticule().step([1,1])()));
+    if(!geo)return;
+    const add=(f,c)=>{if(f)gBase.append('path').attr('class',c).attr('d',path(f))};
+    geo.forEach(l=>add(l.land,'land'));
+    const top=geo[geo.length-1];
+    if(top.ch)add(top.ch,'ch');
+    add(top.borders,'bord');
+    if(top.ch)add(top.ch,'chb');
+    add(top.lakes,'lake');add(top.rivers,'river');
+  }
+  function loadGeo(){
+    try{
+      const P=window.PlotlyGeoAssets,A=P&&(P.topojson&&typeof P.topojson==='object'?P.topojson:P),tj=window.topojson;
+      if(!A||!tj)return false;
+      const keys=Object.keys(A),pick=re=>keys.find(k=>re.test(k));
+      const order=[pick(/world.*110/),pick(/europe.*50/)||pick(/world.*50/)].filter(Boolean);
+      geo=order.map(k=>{let t=A[k];if(typeof t==='string')t=JSON.parse(t);const o=t.objects||{},L={};
+        if(o.land)L.land=tj.feature(t,o.land);else if(o.countries&&tj.merge)L.land=tj.merge(t,o.countries.geometries||[]);
+        if(o.countries){L.borders=tj.mesh(t,o.countries,(a,b)=>a!==b);const fc=tj.feature(t,o.countries);const ch=(fc.features||[]).find(f=>/^(CHE|756|CH)$/.test(String(f.id))||(f.properties&&/switzerland/i.test(JSON.stringify(f.properties))));if(ch)L.ch=ch}
+        if(o.lakes)L.lakes=tj.feature(t,o.lakes);
+        if(o.rivers)L.rivers=tj.feature(t,o.rivers);
+        return L});
+      return geo.length>0;
+    }catch(e){geo=null;return false}
+  }
+  function cities(){
+    gCity.selectAll('*').remove();
+    const s=gCity.selectAll('g').data(CITIES).join('g').attr('class','city').attr('transform',d=>`translate(${proj([d[1],d[2]])})`);
+    s.append('circle');s.append('text').text(d=>d[0]);
+  }
+  function scale(){
+    const k=T.k;
+    gCity.selectAll('circle').attr('r',2.2/k);
+    gCity.selectAll('text').attr('x',5/k).attr('y',4/k).attr('font-size',13/k).style('stroke-width',3/k+'px');
+    gPin.selectAll('circle').attr('r',d=>(d.id===sel?9.5:6.5)/k);
+    gPin.selectAll('text').attr('font-size',17/k).attr('x',d=>12/k).attr('y',d=>5/k).style('stroke-width',4/k+'px');
+  }
+  function layout(){
+    const r=box.getBoundingClientRect();W=Math.max(1,r.width);H=Math.max(1,r.height);
+    svg.attr('viewBox',`0 0 ${W} ${H}`);
+    proj.fitExtent([[28,28],[W-28,H-28]],CH);
+    base();cities();pins(last);svg.call(zoom.transform,d3.zoomIdentity);
+  }
+  const tip=$('#tip');
+  function pins(vis){
+    last=vis;if(!W)return;
+    const data=vis.filter(i=>i.lat!=null&&i.lon!=null).sort((a,b)=>(a.id===sel)-(b.id===sel));
+    const gs=gPin.selectAll('g.pg').data(data,d=>d.id).join(en=>{const x=en.append('g').attr('class','pg');x.append('circle');x.append('title');return x});
+    gs.attr('transform',d=>`translate(${proj([d.lon,d.lat])})`).attr('class',d=>'pg '+tcls(d));
+    gs.select('circle').attr('class',d=>'pin'+(d.kind==='race'&&!d.conf?' exp':'')+(d.plan==='registered'?' reg':'')+(d.kind==='mine'?' mine':'')+(d.id===sel?' on':''));
+    gs.select('title').text(d=>`${d.name} · ${dlabel(d)}`);
+    gs.selectAll('text').remove();
+    gs.filter(d=>d.id===sel).append('text').attr('class','plab').text(d=>d.name);
+    gs.order();
+    gs.on('click',(e,d)=>{if(pickCb)return;e.stopPropagation();select(d.id,false)})
+      .on('mouseenter',(e,d)=>{tip.textContent=`${d.name} · ${dlabel(d)}`;tip.style.display='block'})
+      .on('mousemove',e=>{const r=box.getBoundingClientRect();let x=e.clientX-r.left+12,y=e.clientY-r.top+12;tip.style.left=Math.min(x,W-tip.offsetWidth-6)+'px';tip.style.top=Math.min(y,H-tip.offsetHeight-6)+'px'})
+      .on('mouseleave',()=>{tip.style.display='none'});
+    scale();
+  }
+  function go(t){(RM?svg:svg.transition().duration(650)).call(zoom.transform,t)}
+  function fly(it){
+    if(it.lat==null)return;const p=proj([it.lon,it.lat]),k=Math.max(T.k,3);
+    go(d3.zoomIdentity.translate(W/2-k*p[0],H/2-k*p[1]).scale(k));
+  }
+  function fit(){
+    const pts=last.filter(i=>i.lat!=null).map(i=>proj([i.lon,i.lat]));
+    if(!pts.length){go(d3.zoomIdentity);return}
+    const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+    const k=Math.min(8,.8/Math.max((x1-x0)/W,(y1-y0)/H,.02));
+    go(d3.zoomIdentity.translate(W/2-k*(x0+x1)/2,H/2-k*(y0+y1)/2).scale(k));
+  }
+  svg.on('click',e=>{if(!pickCb)return;const p=T.invert(d3.pointer(e,svgEl)),ll=proj.invert(p);const cb=pickCb;pickCb=null;box.classList.remove('pick');cb(ll)});
+  $('#zin').onclick=()=>(RM?svg:svg.transition().duration(250)).call(zoom.scaleBy,1.6);
+  $('#zout').onclick=()=>(RM?svg:svg.transition().duration(250)).call(zoom.scaleBy,1/1.6);
+  $('#fit').onclick=fit;
+  $('#pickx').onclick=()=>{const cb=pickCb;pickCb=null;box.classList.remove('pick');if(cb)cb(null)};
+  const ro=new ResizeObserver(()=>{const r=box.getBoundingClientRect();if(Math.abs(r.width-W)>1||Math.abs(r.height-H)>1)layout()});ro.observe(box);
+  note('Loading map outlines…');
+  const sc=document.createElement('script');
+  sc.src='https://cdn.jsdelivr.net/npm/plotly.js@2.35.2/dist/plotly-geo-assets.js';
+  sc.onload=()=>{if(loadGeo()){note('');base()}else note('Map outlines unavailable; pins are still placed correctly.')};
+  sc.onerror=()=>note('Map outlines could not load; pins are still placed correctly.');
+  document.body.appendChild(sc);
+  return {pins,fly,fit,ok:true,pick(cb){pickCb=cb;box.classList.add('pick');box.scrollIntoView({block:'nearest',behavior:RM?'auto':'smooth'})},isPicking:()=>!!pickCb,cancelPick(){if(pickCb){const cb=pickCb;pickCb=null;box.classList.remove('pick');cb(null)}}};
+})();
+
+function select(id,fly){
+  sel=id;$('#tip').style.display='none';render();
+  const it=items.find(i=>i.id===id);
+  if(fly&&it)MV.fly(it);
+  if(matchMedia('(max-width:900px)').matches&&!fly)$('#bib').scrollIntoView({block:'start',behavior:RM?'auto':'smooth'});
+}
+
+/* ---------- saving ---------- */
+function toast(msg,undo){
+  $('#tmsg').textContent=msg;undoFn=undo||null;$('#tundo').style.display=undo?'':'none';
+  $('#toast').classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>$('#toast').classList.remove('show'),undo?7000:4000);
+}
+$('#tundo').onclick=()=>{const f=undoFn;undoFn=null;$('#toast').classList.remove('show');if(f)f()};
+function fail(e){
+  const c=e&&e.code;
+  if(c==='invalid_argument'||c==='not_granted'||c==='revoked'){readOnly=true;render();toast('You can view this calendar but not change it.')}
+  else if(c==='quota_exceeded')toast('Storage is full. Delete some entries, then try again.');
+  else toast('Could not save just now. Please try again.');
+}
+async function put(it){
+  const n=norm(body(it),it.id);
+  if(mode==='db'){try{await db.collection('races').doc(n.id).set(body(n))}catch(e){fail(e);return false}}
+  else{const i=items.findIndex(x=>x.id===n.id);if(i>=0)items[i]=n;else items.push(n);render()}
+  return true;
+}
+async function del(it){
+  if(mode==='db'){try{await db.collection('races').doc(it.id).delete()}catch(e){fail(e);return false}}
+  else{items=items.filter(x=>x.id!==it.id);render()}
+  return true;
+}
+async function setPlan(it,p){
+  const plan=it.plan===p?'':p;
+  if(mode==='db'){try{await db.collection('races').doc(it.id).update({plan})}catch(e){fail(e)}}
+  else{it.plan=plan;render()}
+}
+
+/* ---------- form ---------- */
+const dlg=$('#dlg');
+$('#towns').innerHTML=[...new Map(TOWNS.concat(SEED.map(s=>[s.place,s.lat,s.lon])).map(t=>[t[0],t])).values()].map(t=>`<option value="${esc(t[0])}">`).join('');
+function crow(c){
+  const d=document.createElement('div');d.className='crow';
+  d.innerHTML=`<label>Distance name<input class="cn" maxlength="60" placeholder="e.g. Half marathon"></label><label>km<input class="ck" inputmode="decimal" placeholder="21.1"></label><label>Climb m<input class="cu" inputmode="numeric" placeholder="350"></label><button type="button" aria-label="Remove distance">×</button>`;
+  d.querySelector('.cn').value=c.n||'';d.querySelector('.ck').value=c.km??'';d.querySelector('.cu').value=c.up??'';
+  d.querySelector('button').onclick=()=>{if($('#f-courses').children.length>1)d.remove();else d.querySelectorAll('input').forEach(i=>i.value='')};
+  $('#f-courses').appendChild(d);
+}
+function openForm(it,preset){
+  editId=it?it.id:null;
+  const v=it||Object.assign({kind:'mine',type:'road',name:'',date:'',end:'',conf:true,place:'',lat:null,lon:null,courses:[],plan:'',result:'',url:'',note:''},preset||{});
+  $('#ftitle').textContent=it?'Edit entry':'Add a race or run';
+  $('#f-kind').value=v.kind;$('#f-type').value=v.type;$('#f-name').value=v.name;$('#f-date').value=v.date;$('#f-end').value=v.end;$('#f-conf').checked=v.conf;
+  $('#f-place').value=v.place;$('#f-lat').value=v.lat??'';$('#f-lon').value=v.lon??'';$('#f-plan').value=v.plan;$('#f-result').value=v.result;$('#f-url').value=v.url;$('#f-note').value=v.note;
+  $('#f-courses').innerHTML='';(v.courses.length?v.courses:[{n:'',km:null,up:null}]).forEach(crow);
+  $('#f-del').style.display=it?'':'none';$('#f-err').textContent='';
+  if(!dlg.open)dlg.showModal();
+}
+function readForm(){
+  const cs=[...document.querySelectorAll('#f-courses .crow')].map(r=>({n:r.querySelector('.cn').value.trim(),km:num(r.querySelector('.ck').value),up:num(r.querySelector('.cu').value)})).filter(c=>c.n||c.km!=null);
+  return {kind:$('#f-kind').value,type:$('#f-type').value,name:$('#f-name').value.trim(),date:$('#f-date').value,end:$('#f-end').value,conf:$('#f-conf').checked,place:$('#f-place').value.trim(),lat:num($('#f-lat').value),lon:num($('#f-lon').value),courses:cs,plan:$('#f-plan').value,result:$('#f-result').value.trim(),url:$('#f-url').value.trim(),note:$('#f-note').value.trim()};
+}
+$('#f-place').addEventListener('change',()=>{const v=$('#f-place').value.trim().toLowerCase();const t=TOWNS.find(t=>t[0].toLowerCase()===v)||SEED.map(s=>[s.place,s.lat,s.lon]).find(t=>t[0].toLowerCase()===v);if(t){$('#f-lat').value=t[1];$('#f-lon').value=t[2]}});
+$('#f-addc').onclick=()=>crow({});
+$('#f-cancel').onclick=()=>dlg.close();
+$('#f-pick').onclick=()=>{if(!MV.ok){$('#f-err').textContent='The map is not available; type the coordinates instead.';return}dlg.close();MV.pick(ll=>{if(ll){$('#f-lat').value=ll[1].toFixed(4);$('#f-lon').value=ll[0].toFixed(4);if(!$('#f-place').value)$('#f-place').value='Picked on map'}dlg.showModal()})};
+$('#frm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const d=readForm();
+  if(!d.name){$('#f-err').textContent='Give it a name.';$('#f-name').focus();return}
+  if(!isD(d.date)){$('#f-err').textContent='Pick a date.';$('#f-date').focus();return}
+  if(d.end&&d.end<d.date){$('#f-err').textContent='The end date is before the start date.';return}
+  if((d.lat==null)!==(d.lon==null)){$('#f-err').textContent='Enter both latitude and longitude, or neither.';return}
+  if(d.url&&!/^https:\/\//.test(d.url)){$('#f-err').textContent='The website must start with https://';return}
+  const id=editId||('r-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
+  $('#f-save').disabled=true;
+  const okd=await put({...d,id});
+  $('#f-save').disabled=false;
+  if(okd){dlg.close();sel=id;if(F.kinds.size<2)F.kinds.add(d.kind);render();const it=items.find(i=>i.id===id);if(it)MV.fly(it);toast(editId?'Saved.':'Added to your calendar.')}
+});
+$('#f-del').onclick=async()=>{
+  const it=items.find(i=>i.id===editId);if(!it)return;
+  if($('#f-del').dataset.arm!=='1'){$('#f-del').dataset.arm='1';$('#f-del').textContent='Click again to delete';setTimeout(()=>{$('#f-del').dataset.arm='';$('#f-del').textContent='Delete'},4000);return}
+  $('#f-del').dataset.arm='';$('#f-del').textContent='Delete';
+  const copy={...it};
+  if(await del(it)){dlg.close();if(sel===it.id)sel=null;render();toast(`Deleted “${copy.name}”.`,async()=>{if(await put(copy)){sel=copy.id;render()}})}
+};
+dlg.addEventListener('close',()=>{$('#f-del').dataset.arm='';$('#f-del').textContent='Delete'});
+
+/* ---------- events ---------- */
+$('#add').onclick=()=>{if(readOnly){toast('You can view this calendar but not change it.');return}openForm(null)};
+$('#months').addEventListener('click',e=>{const b=e.target.closest('.mo');if(!b)return;const m=+b.dataset.m;F.months.has(m)?F.months.delete(m):F.months.add(m);render()});
+$('#chips').addEventListener('click',e=>{
+  if(e.target.closest('#clr')){F.months.clear();F.types.clear();F.dist.clear();F.climb.clear();F.conf=false;F.picks=false;F.q='';$('#q').value='';F.kinds=new Set(['race','mine']);render();return}
+  const b=e.target.closest('.chip');if(!b)return;const g=b.dataset.g,v=b.dataset.v;
+  const tog=(s,x)=>s.has(x)?s.delete(x):s.add(x);
+  if(g==='kind'){tog(F.kinds,v);if(!F.kinds.size)F.kinds.add(v==='race'?'mine':'race')}
+  else if(g==='type')tog(F.types,v);else if(g==='dist')tog(F.dist,+v);else if(g==='climb')tog(F.climb,+v);
+  else if(g==='conf')F.conf=!F.conf;else if(g==='picks')F.picks=!F.picks;
+  render();
+});
+let qT=0;$('#q').addEventListener('input',e=>{clearTimeout(qT);qT=setTimeout(()=>{F.q=e.target.value.trim();render()},150)});
+$('#sort').onchange=e=>{F.sort=e.target.value;render()};
+$('#list').addEventListener('click',async e=>{
+  if(e.target.closest('#seed')){e.target.closest('#seed').disabled=true;for(const s of SEED){if(!(await put(s)))break}return}
+  const b=e.target.closest('.row');if(b)select(b.dataset.id,true);
+});
+$('#bib').addEventListener('click',e=>{
+  const it=items.find(i=>i.id===sel);if(!it)return;
+  const p=e.target.closest('[data-plan]');if(p){setPlan(it,p.dataset.plan);return}
+  if(e.target.closest('#bedit'))openForm(it);
+  if(e.target.closest('#bfly'))MV.fly(it);
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&MV.isPicking&&MV.isPicking())MV.cancelPick()});
+
+const wide=matchMedia('(min-width:601px)');
+$('#fdet').open=wide.matches;
+wide.addEventListener('change',e=>{if(e.matches)$('#fdet').open=true});
+
+/* ---------- data ---------- */
+function useLocal(msg){
+  if(mode!=='loading')return;
+  mode='local';items=SEED.map(s=>norm(s,s.id));$('#banner').textContent=msg;sel=nextId();render();
+}
+async function boot(){
+  render();
+  const C=window.claude;
+  if(!C||typeof C.use!=='function'){useLocal('Saving is only available when this page is opened on claude.ai. Changes here last until you close the page.');return}
+  const timer=setTimeout(()=>useLocal('Your saved calendar could not be reached yet, so this is the built-in race list. Changes here won’t be kept.'),10000);
+  try{db=await C.use('db')}catch(e){db=null}
+  if(!db){clearTimeout(timer);useLocal('Saving isn’t available in this view, so this is the built-in race list. Changes here won’t be kept.');return}
+  try{const u=await C.use('user');if(u&&typeof u.can==='function'){const w=await u.can('data.write');if(w===false)readOnly=true}}catch(e){}
+  db.collection('races').onSnapshot(s=>{
+    clearTimeout(timer);
+    mode='db';items=s.docs.filter(d=>d.exists).map(d=>norm(d.data()||{},d.id));
+    $('#banner').textContent=readOnly?'You can view this calendar but not change it.':'';
+    if(!sel||!items.some(i=>i.id===sel))sel=nextId();
+    render();
+  },err=>{
+    clearTimeout(timer);
+    if(mode==='db'){$('#banner').textContent='Live updates stopped. Reload the page later to see new changes.'}
+    else useLocal('Your saved calendar is unavailable right now, so this is the built-in race list. Changes here won’t be kept.');
+  });
+}
+boot();
+}
+</script>
+</body>
+</html>
