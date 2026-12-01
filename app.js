@@ -109,8 +109,20 @@ function isISO(s) {
 const dayNum = s => { const [y, m, d] = ymd(s); return Date.UTC(y, m - 1, d) / DAY; };
 const utcDate = s => { const [y, m, d] = ymd(s); return new Date(Date.UTC(y, m - 1, d)); };
 const TODAY = (() => { const n = new Date(); return Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()) / DAY; })();
-const fmtLong = new Intl.DateTimeFormat('de-CH', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
-const fmtShort = new Intl.DateTimeFormat('de-CH', { weekday: 'short', day: 'numeric', month: 'long', timeZone: 'UTC' });
+const fmtWeekday = new Intl.DateTimeFormat('de-CH', { weekday: 'long', timeZone: 'UTC' });
+
+// Dates are shown as dd/mm/yyyy everywhere; races.json keeps ISO dates (yyyy-mm-dd).
+const pad2 = n => String(n).padStart(2, '0');
+function dmy(iso) { const [y, m, d] = ymd(iso); return `${pad2(d)}/${pad2(m)}/${y}`; }
+// Reads what people type: "20/03/2027", "20.3.2027", "20-03-2027", "20032027", or ISO "2027-03-20".
+function parseDMY(text) {
+  const s = String(text ?? '').trim();
+  if (isISO(s)) return s;
+  const m = s.match(/^(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{4})$/) || s.match(/^(\d{2})(\d{2})(\d{4})$/);
+  if (!m) return null;
+  const iso = `${m[3]}-${pad2(m[2])}-${pad2(m[1])}`;
+  return isISO(iso) ? iso : null;
+}
 
 // Parse user input: accepts "21,1", "21.1", "1'200", "1’200".
 function toNum(v) {
@@ -132,11 +144,10 @@ function fmtNum(n, digits) {
 const fmtKm = km => fmtNum(km, 1);
 const fmtHm = m => fmtNum(m, 0);
 
-function dateLine(r) {
-  if (!r.end) return fmtLong.format(utcDate(r.date));
-  const [, m1, d1] = ymd(r.date), [, m2, d2] = ymd(r.end);
-  return m1 === m2 ? `${d1}.–${d2}. ${MONTHS_LONG[m2 - 1]}` : `${d1}. ${MONTHS_LONG[m1 - 1]} – ${d2}. ${MONTHS_LONG[m2 - 1]}`;
-}
+// "20/03/2027", or "09/07/2027 – 11/07/2027" for multi-day events
+const dateText = r => (r.end ? `${dmy(r.date)} – ${dmy(r.end)}` : dmy(r.date));
+// Card: "Samstag, 20/03/2027"
+const dateLine = r => (r.end ? dateText(r) : `${fmtWeekday.format(utcDate(r.date))}, ${dmy(r.date)}`);
 function relDays(r) {
   const a = dayNum(r.date) - TODAY, b = dayNum(r.end || r.date) - TODAY;
   if (a === 0) return 'heute';
@@ -185,12 +196,15 @@ function normRace(r) {
     lat: lat != null && Math.abs(lat) <= 90 ? lat : null,
     lon: lon != null && Math.abs(lon) <= 180 ? lon : null,
     terrain: Object.hasOwn(TERRAIN, r.terrain) ? r.terrain : 'road',
+    travelIncluded: r.travelIncluded === true ? true : r.travelIncluded === false ? false : null,   // null = unknown
     url: isHttps(r.url) ? r.url : null,
     courses,
+    comment: str(r.comment, COMMENT_MAX) || null,
     month: ymd(r.date)[1] - 1,
   };
 }
-const RACE_KEYS = ['id', 'name', 'date', 'end', 'dateConfirmed', 'place', 'canton', 'lat', 'lon', 'terrain', 'url', 'courses'];
+const COMMENT_MAX = 1000;
+const RACE_KEYS = ['id', 'name', 'date', 'end', 'dateConfirmed', 'place', 'canton', 'lat', 'lon', 'terrain', 'travelIncluded', 'url', 'courses', 'comment'];
 const COURSE_KEYS = ['name', 'km', 'ascent'];
 function canon(obj, keys) {
   const out = {};
@@ -216,7 +230,7 @@ function serialize(list) {
    State and filters
    ================================================================ */
 const state = { raw: [], races: [], sel: null, loaded: false, loadError: false, editing: false };
-const F = { months: new Set(), terrain: new Set(), dist: new Set(), asc: new Set(), conf: false, q: '', sort: 'date' };
+const F = { months: new Set(), terrain: new Set(), dist: new Set(), asc: new Set(), conf: false, travel: false, q: '', sort: 'date' };
 const find = id => state.races.find(r => r.id === id) || null;
 
 const inBin = (v, b) => v != null && v >= b.min && v < b.max;
@@ -230,6 +244,7 @@ const relevantCourses = r => (courseFilterOn() ? r.courses.filter(courseFits) : 
 function matches(r, ignoreMonth = false) {
   if (F.terrain.size && !F.terrain.has(r.terrain)) return false;
   if (F.conf && !r.dateConfirmed) return false;
+  if (F.travel && r.travelIncluded !== true) return false;
   if (F.q) {
     const hay = fold(`${r.name} ${r.place} ${r.canton} ${CANTON_NAME[r.canton] || ''}`);
     if (!fold(F.q).split(/\s+/).filter(Boolean).every(w => hay.includes(w))) return false;
@@ -251,10 +266,10 @@ function nextUpcoming(list) {
   const byDate = [...list].sort(sortKey);
   return (byDate.find(r => dayNum(r.end || r.date) >= TODAY) || byDate[0] || null);
 }
-const activeChips = () => F.terrain.size + F.dist.size + F.asc.size + (F.conf ? 1 : 0);
+const activeChips = () => F.terrain.size + F.dist.size + F.asc.size + (F.conf ? 1 : 0) + (F.travel ? 1 : 0);
 const anyFilter = () => activeChips() > 0 || F.months.size > 0 || F.q !== '';
 function resetFilters() {
-  F.months.clear(); F.terrain.clear(); F.dist.clear(); F.asc.clear(); F.conf = false; F.q = '';
+  F.months.clear(); F.terrain.clear(); F.dist.clear(); F.asc.clear(); F.conf = false; F.travel = false; F.q = '';
   $('#q').value = '';
 }
 
@@ -297,7 +312,7 @@ function renderChips() {
     `<div class="grp" role="group" aria-label="Gelände"><span>Gelände</span>${Object.entries(TERRAIN).map(([k, t]) => chip('terrain', k, t.label, F.terrain.has(k), `<i class="dot t-${k}"></i>`)).join('')}</div>` +
     `<div class="grp" role="group" aria-label="Distanz"><span>Distanz</span>${DIST.map((b, i) => chip('dist', i, b.label, F.dist.has(i))).join('')}</div>` +
     `<div class="grp" role="group" aria-label="Höhenmeter"><span>Höhenmeter</span>${ASC.map((b, i) => chip('asc', i, b.label, F.asc.has(i))).join('')}</div>` +
-    `<div class="grp">${chip('conf', 1, 'Nur bestätigte Daten', F.conf)}${anyFilter() ? '<button type="button" class="clear" data-reset>Filter zurücksetzen</button>' : ''}</div>`;
+    `<div class="grp">${chip('conf', 1, 'Nur bestätigte Daten', F.conf)}${chip('travel', 1, 'Anreise inklusive', F.travel)}${anyFilter() ? '<button type="button" class="clear" data-reset>Filter zurücksetzen</button>' : ''}</div>`;
 }
 
 function renderSummary(vis) {
@@ -337,7 +352,7 @@ function renderList(vis) {
       `<span class="d"><b>${d}</b><i>${MONTHS_SHORT[m - 1]}</i></span>` +
       `<span><strong>${esc(r.name)}</strong><small>${esc(courseLine(r))}</small></span>` +
       `<span class="tags"><i class="dot" title="${TERRAIN[r.terrain].label}"></i><span class="sr">${TERRAIN[r.terrain].label}</span>` +
-      `${r.dateConfirmed ? '' : '<span class="pill">Datum offen</span>'}</span></button></li>`;
+      `${r.travelIncluded ? '<span class="pill travel">Anreise inkl.</span>' : ''}${r.dateConfirmed ? '' : '<span class="pill">Datum offen</span>'}</span></button></li>`;
   }).join('');
 }
 
@@ -368,9 +383,11 @@ function renderBib() {
     '<div class="bibbody">' +
     `<div class="bibhead"><div class="big">${d}</div><div class="bm">${MONTHS_LONG[m - 1]}<small>${esc(dateLine(r))} · ${esc(relDays(r))}</small></div></div>` +
     `<h2>${esc(r.name)}</h2><p class="where">${esc(r.place)}</p>` +
+    (r.travelIncluded === null ? '' : `<p class="trv${r.travelIncluded ? ' yes' : ''}">${r.travelIncluded ? 'Anreise inklusive' : 'Anreise nicht inklusive'}</p>`) +
     (rows ? '<div class="scroll"><table><thead><tr><th scope="col">Strecke</th><th scope="col">km</th><th scope="col">Hm</th><th scope="col">Hm/km</th>' +
       `<th scope="col" title="km + Hm/100">Leistungs-<wbr>km</th></tr></thead><tbody>${rows}</tbody></table></div>` : '') +
-    (near.length ? `<p class="near">Am selben Wochenende: ${near.map(o => `<button type="button" data-goto="${esc(o.id)}">${esc(o.name)}</button> (${esc(fmtShort.format(utcDate(o.date)))})`).join(', ')}</p>` : '') +
+    (r.comment ? `<div class="note"><b>Bemerkungen</b><p>${esc(r.comment)}</p></div>` : '') +
+    (near.length ? `<p class="near">Am selben Wochenende: ${near.map(o => `<button type="button" data-goto="${esc(o.id)}">${esc(o.name)}</button> (${esc(dateText(o))})`).join(', ')}</p>` : '') +
     '<div class="acts">' +
     (r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">Website ↗</a>` : '') +
     (r.lat != null && r.lon != null && MapView.ok ? '<button type="button" data-act="map">Auf Karte zeigen</button>' : '') +
@@ -456,7 +473,7 @@ const MapView = (() => {
       const m = L.circleMarker([r.lat, r.lon], r.dateConfirmed
         ? { radius: on ? 11 : 7, color: on ? INK : '#fff', weight: on ? 3 : 2, fillColor: color, fillOpacity: 1, opacity: 1, bubblingMouseEvents: false }
         : { radius: on ? 11 : 7, color, weight: on ? 5 : 4, fillColor: '#fff', fillOpacity: 1, opacity: 1, bubblingMouseEvents: false });
-      m.bindTooltip(on ? esc(r.name) : `${esc(r.name)} · ${esc(dateLine(r))}`, {
+      m.bindTooltip(on ? esc(r.name) : `${esc(r.name)} · ${esc(dateText(r))}`, {
         permanent: on, direction: 'right', offset: [on ? 12 : 8, 0], className: on ? 'lk-tip on' : 'lk-tip',
       });
       m.on('click', e => {
@@ -738,15 +755,17 @@ function openForm(r) {
   editId = r ? r.id : null;
   $('#ftitle').textContent = r ? 'Rennen bearbeiten' : 'Rennen hinzufügen';
   $('#f-name').value = r ? r.name : '';
-  $('#f-date').value = r ? r.date : '';
-  $('#f-end').value = r && r.end ? r.end : '';
+  $('#f-date').value = r ? dmy(r.date) : '';
+  $('#f-end').value = r && r.end ? dmy(r.end) : '';
   $('#f-conf').checked = r ? r.dateConfirmed : true;
   $('#f-place').value = r ? r.place : '';
   $('#f-canton').value = r && CANTON_NAME[r.canton] ? r.canton : '';
   $('#f-lat').value = r && r.lat != null ? String(r.lat) : '';
   $('#f-lon').value = r && r.lon != null ? String(r.lon) : '';
   $('#f-terrain').value = r ? r.terrain : 'road';
+  $('#f-travel').value = !r || r.travelIncluded === null ? '' : r.travelIncluded ? 'yes' : 'no';
   $('#f-url').value = r && r.url ? r.url : '';
+  $('#f-comment').value = r && r.comment ? r.comment : '';
   $('#f-courses').innerHTML = '';
   (r && r.courses.length ? r.courses : [{}]).forEach(c => courseRow(c));
   $('#f-del').hidden = !r;
@@ -771,10 +790,13 @@ function readForm() {
   const fail = (text, el) => ({ error: text, el });
   const name = $('#f-name').value.trim().replace(/\s+/g, ' ');
   if (!name) return fail('Bitte einen Namen eingeben.', $('#f-name'));
-  const date = $('#f-date').value;
-  if (!isISO(date)) return fail('Bitte ein Datum wählen.', $('#f-date'));
-  const endV = $('#f-end').value;
-  if (endV && !isISO(endV)) return fail('Das Enddatum ist ungültig.', $('#f-end'));
+  const dateRaw = $('#f-date').value.trim();
+  const date = parseDMY(dateRaw);
+  if (!dateRaw) return fail('Bitte ein Datum eingeben.', $('#f-date'));
+  if (!date) return fail('Das Datum bitte als TT/MM/JJJJ eingeben, z. B. 20/03/2027.', $('#f-date'));
+  const endRaw = $('#f-end').value.trim();
+  const endV = endRaw ? parseDMY(endRaw) : null;
+  if (endRaw && !endV) return fail('Das Enddatum bitte als TT/MM/JJJJ eingeben, z. B. 21/03/2027.', $('#f-end'));
   if (endV && endV < date) return fail('Das Enddatum liegt vor dem Datum.', $('#f-end'));
   const place = $('#f-place').value.trim().replace(/\s+/g, ' ');
   if (!place) return fail('Bitte einen Ort eingeben.', $('#f-place'));
@@ -804,6 +826,8 @@ function readForm() {
   const url = $('#f-url').value.trim();
   if (url && !url.startsWith('https://')) return fail('Die Website muss mit https:// beginnen.', $('#f-url'));
   if (url && !isHttps(url)) return fail('Die Website-Adresse ist ungültig.', $('#f-url'));
+  const travel = $('#f-travel').value;
+  const comment = $('#f-comment').value.replace(/\r\n?/g, '\n').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
   return {
     race: {
       id: editId || uniqueId(slugify(name), state.raw),
@@ -816,10 +840,40 @@ function readForm() {
       lat: Math.round(lat * 1e5) / 1e5,
       lon: Math.round(lon * 1e5) / 1e5,
       terrain: $('#f-terrain').value,
+      travelIncluded: travel === 'yes' ? true : travel === 'no' ? false : null,
       url: url || null,
       courses,
+      comment: comment.slice(0, COMMENT_MAX) || null,
     },
   };
+}
+
+// Date fields: typed as TT/MM/JJJJ (tidied on leaving the field), plus a calendar button that opens the
+// browser's own date picker (a hidden native date input) where the browser supports showPicker().
+const CAL_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>';
+for (const input of [$('#f-date'), $('#f-end')]) {
+  input.addEventListener('change', () => { const iso = parseDMY(input.value); if (iso) input.value = dmy(iso); });
+  if (!('showPicker' in HTMLInputElement.prototype)) continue;
+  const native = document.createElement('input');
+  native.type = 'date';
+  native.className = 'native';
+  native.tabIndex = -1;
+  native.setAttribute('aria-hidden', 'true');
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'cal';
+  btn.title = 'Kalender öffnen';
+  btn.setAttribute('aria-label', `Kalender öffnen (${input.id === 'f-date' ? 'Datum' : 'Enddatum'})`);
+  btn.innerHTML = CAL_ICON;
+  input.parentElement.append(btn, native);
+  btn.addEventListener('click', () => {
+    native.value = parseDMY(input.value) || parseDMY($('#f-date').value) || '';
+    try { native.showPicker(); } catch { input.focus(); }
+  });
+  native.addEventListener('change', () => {
+    if (isISO(native.value)) input.value = dmy(native.value);
+    input.focus();
+  });
 }
 
 $('#frm').addEventListener('submit', async e => {
@@ -994,6 +1048,7 @@ $('#chips').addEventListener('click', e => {
   else if (g === 'dist') toggle(F.dist, Number(v));
   else if (g === 'asc') toggle(F.asc, Number(v));
   else if (g === 'conf') F.conf = !F.conf;
+  else if (g === 'travel') F.travel = !F.travel;
   render();
 });
 let qTimer = 0;

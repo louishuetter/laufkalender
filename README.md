@@ -46,8 +46,12 @@ Gut zu wissen:
 | `dateConfirmed` | `false` = Datum noch nicht offiziell bestätigt |
 | `lat`, `lon` | Start oder Veranstaltungsort, WGS84 |
 | `terrain` | `road` (Strasse), `trail`, `mountain` (Berglauf) |
+| `travelIncluded` | Anreise inklusive: `true`, `false` oder `null` (unbekannt) |
 | `url` | Website des Veranstalters (nur `https://`) oder `null` |
 | `courses` | Strecken mit `name`, `km`, `ascent` (Höhenmeter, `null` wenn unbekannt) |
+| `comment` | Bemerkungen (freier Text, höchstens 1000 Zeichen) oder `null` |
+
+Daten stehen in der Datei als ISO-Datum (`2027-03-20`); die Website zeigt sie als TT/MM/JJJJ (`20/03/2027`).
 
 Die Daten wurden am 1. Dezember 2026 aus Veranstalter-, Tourismus- und Laufkalender-Angaben zusammengetragen. Noch offene Daten sind in [`CLAUDE.md`](CLAUDE.md) aufgelistet und sollten Anfang 2027 nachgeprüft werden.
 

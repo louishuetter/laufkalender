@@ -8,7 +8,8 @@ Owner: Louis (Zürich). He is a geomatics engineer, so map details matter to him
 
 - **UI language: German, Swiss spelling** ("ss", never "ß": Strasse, grösste). Code, comments and commit history may be English, except commits made by the app itself (see below).
 - **Switzerland only.** No international races, no OpenStreetMap, only swisstopo maps.
-- **No race descriptions or notes.** Show only the facts: date, place, canton, distances, ascent, website.
+- **Facts first, plus one optional comment.** Show date, place, canton, distances, ascent, website and whether travel is included, plus an optional free-text "Bemerkungen" per race (`comment`; added at Louis's request on 1 Dec 2026, replacing the earlier "no notes" rule). No other descriptions.
+- **Dates are shown as dd/mm/yyyy** (form fields: TT/MM/JJJJ) everywhere in the UI (Louis, 1 Dec 2026). `races.json` keeps ISO dates. The big day number + month on the card and list rows stay as a calendar-leaf design element.
 - **No personal planning features** (no "interested / registered / done", no results, no "my runs").
 - **No build step.** Plain HTML, CSS and JavaScript; libraries come from a CDN with pinned versions. Nothing to `npm install` in order to run or deploy the site.
 
@@ -40,11 +41,13 @@ An array of races, sorted by `date`, one race per line (so git diffs stay readab
   "canton": "ZH",                   // two-letter canton code
   "lat": 47.3655, "lon": 8.545,     // WGS84 decimal degrees, start or venue
   "terrain": "road",                // "road" | "trail" | "mountain"
+  "travelIncluded": null,           // true = travel to the race included (e.g. start number valid as public-transport ticket), false = not, null = unknown
   "url": "https://www.zuerichmarathon.ch",   // https only, or null
   "courses": [
     { "name": "Marathon", "km": 42.195, "ascent": 147 },   // ascent in metres, null if unknown
     { "name": "Halbmarathon", "km": 21.1, "ascent": null }
-  ]
+  ],
+  "comment": null                   // optional free text ("Bemerkungen"), max 1000 characters, may contain line breaks; else null
 }
 ```
 
@@ -84,15 +87,17 @@ Rules: treat every value read from the file as untrusted text when rendering (us
   - Distanz: bis 12 km / 12–25 km / 25–43 km / Ultra 43+
   - Höhenmeter: unter 300 / 300–1000 / 1000–2000 / über 2000
   - "Nur bestätigte Daten"
+  - "Anreise inklusive" (only races with `travelIncluded: true`)
   - "Filter zurücksetzen" (only when something is active)
   - Distance and ascent filters work per course: a race matches if at least one of its courses fits. Bins include the lower bound and exclude the upper one. A course with unknown ascent fails an active ascent filter.
 - **Search** over name, place and canton. **Sort:** "Nach Datum" (default) / "Längste zuerst" / "Meiste Höhenmeter".
-- **List rows:** big day number, short month; name; then "Ort · 42,2 km · 147 Hm (+2)" (the first course that matches the filters, plus how many other courses). A terrain dot, and a "Datum offen" pill when the date is unconfirmed.
+- **List rows:** big day number, short month; name; then "Ort · 42,2 km · 147 Hm (+2)" (the first course that matches the filters, plus how many other courses). A terrain dot, an "Anreise inkl." pill when travel is included, and a "Datum offen" pill when the date is unconfirmed.
 - **Race card**, styled like a race bib (Startnummer):
   - A coloured band at the top with the terrain, "Datum bestätigt" or "Datum noch offen", and the canton.
-  - The day as a big number, the month, then the full date such as "Samstag, 20. März · in 109 Tagen" (use `de-CH`; multi-day events show "9.–11. Juli").
-  - Name and place.
+  - The day as a big number, the month, then the full date such as "Samstag, 20/03/2027 · in 109 Tagen" (weekday from `de-CH`; multi-day events show "09/07/2027 – 11/07/2027"). Map tooltips and "Am selben Wochenende" also use dd/mm/yyyy.
+  - Name and place, then "Anreise inklusive" / "Anreise nicht inklusive" (nothing when unknown).
   - A table "Strecke | km | Hm | Hm/km | Leistungs-km", where Leistungs-km = km + Hm/100 and "—" stands for unknown values.
+  - "Bemerkungen" box with the comment (plain text, line breaks kept) when there is one.
   - "Am selben Wochenende: …" listing other races within ±1 day.
   - Links: "Website ↗", "Auf Karte zeigen", "Bearbeiten" (only when editing is enabled).
   - When nothing is selected, auto-select the next upcoming race.
@@ -101,7 +106,7 @@ Rules: treat every value read from the file as untrusted text when rendering (us
   - Fonts: "Barlow Condensed" (titles, bib numbers) and "Barlow" (text) from Google Fonts.
   - Colours: white paper background, ink `#14171a`, the terrain colours above, soft grey panels.
   - Support dark mode via `prefers-color-scheme`.
-  - Footer: "Daten zusammengetragen am 1. Dezember 2026 aus Veranstalter-, Tourismus- und Laufkalender-Angaben. «Datum noch offen» heisst: noch nicht offiziell bestätigt. Vor der Anmeldung immer die Website des Veranstalters prüfen."
+  - Footer: "Daten zusammengetragen am 01/12/2026 aus Veranstalter-, Tourismus- und Laufkalender-Angaben. «Datum noch offen» heisst: noch nicht offiziell bestätigt. Vor der Anmeldung immer die Website des Veranstalters prüfen."
 
 ## Editing in the browser (GitHub Contents API)
 
@@ -140,16 +145,17 @@ Goal: the owner adds, edits or deletes a race on the website, and the change is 
 **Form** ("Rennen hinzufügen" / "Rennen bearbeiten")
 - Fields:
   - Name
-  - Datum and Enddatum (optional)
+  - Datum and Enddatum (optional): text fields in TT/MM/JJJJ (also accepts 20.3.2027, 20032027, ISO; tidied on leaving the field), each with a calendar button that opens the browser's date picker via a hidden native date input (`showPicker()`)
   - "Datum bestätigt" (checkbox, on by default)
   - Ort, with a datalist of Swiss towns that fills in the coordinates
   - Kanton (a select with all 26 cantons)
   - Breite / Länge with an "Auf Karte wählen" button: the dialog closes, the next map click fills both fields, the dialog reopens, and Esc cancels
-  - Gelände
+  - Gelände, and "Anreise inklusive" (unbekannt / ja / nein → null / true / false)
   - Strecken rows (Name, km, Hm) with "+ Weitere Strecke"
   - Website
+  - Bemerkungen (optional textarea)
 - Validation:
-  - name and date required;
+  - name and a valid date (TT/MM/JJJJ) required;
   - end date not before the date;
   - coordinates inside Switzerland's bounding box;
   - km above 0;
@@ -185,7 +191,7 @@ Goal: the owner adds, edits or deletes a race on the website, and the change is 
   - Zürcher Silvesterlauf: 2nd Sunday of December
 - When Louis asks you to add or check races:
   - Look up the organiser's official site first.
-  - Fill in every field of the schema; leave ascent as `null` rather than guessing.
+  - Fill in every field of the schema; leave ascent and `travelIncluded` as `null` rather than guessing. `comment` stays `null` unless Louis gives one.
   - Use start or venue coordinates.
   - Set `dateConfirmed: true` only when the organiser or an official tourism listing gives the 2027 date.
   - Commit with a German message.

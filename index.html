@@ -71,7 +71,7 @@
 </div></main>
 
 <footer class="band foot"><div class="wrap">
-  <p>Daten zusammengetragen am 1. Dezember 2026 aus Veranstalter-, Tourismus- und Laufkalender-Angaben. «Datum noch offen» heisst: noch nicht offiziell bestätigt. Vor der Anmeldung immer die Website des Veranstalters prüfen.</p>
+  <p>Daten zusammengetragen am 01/12/2026 aus Veranstalter-, Tourismus- und Laufkalender-Angaben. «Datum noch offen» heisst: noch nicht offiziell bestätigt. Vor der Anmeldung immer die Website des Veranstalters prüfen.</p>
 </div></footer>
 
 <dialog id="dlg" aria-labelledby="ftitle">
@@ -79,8 +79,8 @@
     <h2 id="ftitle">Rennen hinzufügen</h2>
     <label>Name<input id="f-name" maxlength="100" autocomplete="off"></label>
     <div class="fg">
-      <label>Datum<input id="f-date" type="date"></label>
-      <label>Enddatum (optional)<input id="f-end" type="date"></label>
+      <label>Datum<span class="datef"><input id="f-date" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="TT/MM/JJJJ"></span></label>
+      <label>Enddatum (optional)<span class="datef"><input id="f-end" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="TT/MM/JJJJ"></span></label>
     </div>
     <label class="cb"><input id="f-conf" type="checkbox" checked>Datum bestätigt</label>
     <div class="fg">
@@ -92,17 +92,25 @@
       <label>Länge<input id="f-lon" inputmode="decimal" autocomplete="off" placeholder="8.5417"></label>
       <button type="button" class="btn" id="f-pick">Auf Karte wählen</button>
     </div>
-    <label>Gelände<select id="f-terrain">
-      <option value="road">Strasse</option>
-      <option value="trail">Trail</option>
-      <option value="mountain">Berglauf</option>
-    </select></label>
+    <div class="fg">
+      <label>Gelände<select id="f-terrain">
+        <option value="road">Strasse</option>
+        <option value="trail">Trail</option>
+        <option value="mountain">Berglauf</option>
+      </select></label>
+      <label>Anreise inklusive<select id="f-travel">
+        <option value="">unbekannt</option>
+        <option value="yes">ja</option>
+        <option value="no">nein</option>
+      </select></label>
+    </div>
     <fieldset class="courses">
       <legend>Strecken</legend>
       <div id="f-courses"></div>
       <button type="button" class="btn" id="f-addc">+ Weitere Strecke</button>
     </fieldset>
     <label>Website<input id="f-url" type="url" inputmode="url" maxlength="300" autocomplete="off" placeholder="https://…"></label>
+    <label>Bemerkungen (optional)<textarea id="f-comment" rows="3" maxlength="1000"></textarea></label>
     <p class="err" id="f-err" role="alert"></p>
     <div class="fbtns">
       <button type="button" class="btn del" id="f-del">Löschen</button>
